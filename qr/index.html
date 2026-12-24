@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex">
+<title>Your QR Code</title>
+<!-- QR/INDEX.HTML (<site>/qr/): a participant's QR code, as large as the screen allows, for the registration desk.
+     The advisory email links here when the QR code is tapped: ?c=<the code in the QR> &n=<participant number> &t=<training title>.
+     Tapping the code goes full screen (where the phone allows it); the screen is kept on while the page is open. -->
+<style>
+  html, body { margin:0; height:100%; background:#fff; color:#0f172a; font-family:Arial, Helvetica, sans-serif; }
+  body { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); box-sizing:border-box; }
+  #qr { width:min(92vw, 72vh); height:min(92vw, 72vh); image-rendering:pixelated; cursor:pointer; display:block; }
+  .no { font-size:clamp(22px, 6vw, 34px); font-weight:bold; margin-top:12px; letter-spacing:.5px; }
+  .t { font-size:14px; color:#475569; margin-top:4px; max-width:90vw; }
+  .hint { font-size:12.5px; color:#64748b; margin-top:10px; }
+  :fullscreen .hint, .full .hint { display:none; }
+  .err { color:#b42318; font-size:15px; max-width:320px; line-height:1.5; }
+</style>
+</head>
+<body>
+<img id="qr" alt="Your QR code" hidden>
+<div class="no" id="no"></div>
+<div class="t" id="t"></div>
+<div class="hint" id="hint">Turn your screen brightness up. Tap the code for full screen.</div>
+<script>
+  (function () {
+    var p = new URLSearchParams(location.search), c = (p.get("c") || "").slice(0, 80), n = (p.get("n") || "").slice(0, 20), t = (p.get("t") || "").slice(0, 120);
+    if (!c) { document.body.innerHTML = '<div class="err">This QR code link is not complete. Open the QR code from your advisory email again.</div>'; return; }
+    var img = document.getElementById("qr");
+    img.src = "https://quickchart.io/qr?size=900&margin=2&ecLevel=M&text=" + encodeURIComponent(c);
+    img.onload = function () { img.hidden = false; };
+    img.onerror = function () { document.getElementById("hint").textContent = "The QR code could not be loaded. Check your internet connection, or use the QR code in your email."; };
+    document.getElementById("no").textContent = n ? "Participant No. " + n : "";
+    document.getElementById("t").textContent = t;
+    document.title = n ? "QR Code: No. " + n : "Your QR Code";
+    // tap: full screen where the phone allows it (Android, iPad); an iPhone shows the page as it is
+    img.onclick = function () {
+      var d = document, el = d.documentElement;
+      if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+      var req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) { try { var r = req.call(el); if (r && r.catch) r.catch(function () { d.body.classList.toggle("full"); }); } catch (e) { d.body.classList.toggle("full"); } }
+      else d.body.classList.toggle("full");
+    };
+    // keep the screen on while the code is shown
+    var lock = null;
+    function keepOn() { try { if (navigator.wakeLock && document.visibilityState === "visible") navigator.wakeLock.request("screen").then(function (l) { lock = l; }).catch(function () {}); } catch (e) { /* not supported */ } }
+    keepOn(); document.addEventListener("visibilitychange", keepOn);
+  })();
+</script>
+</body>
+</html>

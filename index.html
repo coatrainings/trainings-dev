@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trainings</title>
+<script src="config.js"></script>
+<!-- INDEX.HTML: the main page of the unit's site (GitHub Pages or any static host; the site root).
+     Put it in the main folder of that repository, next to the "my" folder (my/index.html opens My Trainings).
+     The scanner is published separately (repository attendance-scanner): each training has its own
+     scanner link, so it is opened from My Trainings (Scanner button) or from the console's Home page, not from here. -->
+<style>
+  :root { --teal:#0f766e; --teal2:#14b8a6; --ink:#1f2937; --muted:#64748b; --line:#e2e8f0; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; font-family:Arial, Helvetica, sans-serif; color:var(--ink); background:#eef3f5; display:flex; flex-direction:column; }
+  header { background:linear-gradient(120deg, #1e293b, var(--teal)); color:#fff; padding:34px 20px 70px; text-align:center; }
+  header .org { font-size:12px; letter-spacing:.14em; text-transform:uppercase; opacity:.8; }
+  header h1 { margin:10px 0 6px; font-size:28px; }
+  header p { margin:0; opacity:.85; font-size:15px; }
+  main { width:100%; max-width:440px; margin:-44px auto 0; padding:0 16px 30px; }
+  .note { margin-top:16px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-size:13px; line-height:1.55; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:22px; box-shadow:0 4px 18px rgba(15,23,42,.07); display:flex; flex-direction:column; }
+  .card h2 { margin:0 0 6px; font-size:18px; }
+  .card p { margin:0 0 16px; color:var(--muted); font-size:14px; line-height:1.55; flex:1; }
+  .btn { display:block; text-align:center; text-decoration:none; font-weight:700; padding:12px 16px; border-radius:10px; }
+  .main { background:var(--teal); color:#fff; } .main:hover { background:#115e59; }
+  .line { border:1.5px solid var(--teal); color:var(--teal); } .line:hover { background:#f0fdfa; }
+  .ic { width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; background:#ccfbf1; color:var(--teal); font-size:22px; margin-bottom:12px; }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:10px 16px 24px; margin-top:auto; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="org" id="org"></div>
+    <script>(function () { var S = window.COA_SITE || {}; document.getElementById("org").textContent = [S.agencyName, S.officeName].filter(Boolean).join(" \u2022 "); })();</script>
+    <h1>Training Attendance</h1>
+    <p>For the training coordinators</p>
+  </header>
+  <main>
+    <div class="card">
+      <div class="ic">&#9776;</div>
+      <h2>My Trainings</h2>
+      <p>All the trainings you handle: open their consoles, see what to do today, the calendar and the training fees. Sign in with your email.</p>
+      <a class="btn main" href="my/">Open My Trainings</a>
+      <div class="note"><b>Looking for the scanner?</b> Each training has its own. Open My Trainings and tap the training's <b>Scanner</b> button (or <b>Open the scanner</b> under Today).</div>
+    </div>
+  </main>
+  <footer>Bookmark this page.</footer>
+</body>
+</html>

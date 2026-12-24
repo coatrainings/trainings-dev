@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coordinator Console</title>
+<!-- MY/CONSOLE/INDEX.HTML (<site>/my/console/): a training's Coordinator Console shown inside the My Trainings app,
+     so it opens with the app's icon and no address bar. My Trainings sends here as ?u=<the console's link>. Only the links of
+     Coordinator Consoles (Apps Script web apps, ?page=console) are opened. "← My Trainings" in the console comes back to the app. -->
+<!-- the app (Add to Home screen / Install) is offered on phones and tablets only: the manifest is added there, not on computers -->
+<script>
+  (function () { var h = false; try { h = window.matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || ""); } catch (e) { h = false; }
+    if (h) { var l = document.createElement("link"); l.rel = "manifest"; l.href = "../manifest.webmanifest"; document.head.appendChild(l); } })();
+</script>
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" type="image/png" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Trainings">
+<style>
+  html, body { margin:0; height:100%; background:#f3f5f8; }
+  iframe { position:fixed; inset:0; width:100%; height:100%; border:0; display:block; }
+  .box { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; font-family:Arial, Helvetica, sans-serif; color:#64748b; font-size:14px; text-align:center; padding:20px; line-height:1.6; }
+  .box a { color:#0f766e; font-weight:700; }
+</style>
+</head>
+<body>
+<div class="box" id="m">Opening the console...</div>
+<script>
+  (function () {
+    var q = /[?&]u=([^&#]+)/.exec(location.search), u = "";
+    try { u = q ? decodeURIComponent(q[1]) : ""; } catch (e) { u = ""; }
+    var ok = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\?page=console(&[^#]*)?(#.*)?$/.test(u);
+    if (!ok) { document.getElementById("m").innerHTML = 'This console link is not valid.<br><a href="../">Back to My Trainings</a>'; return; }
+    // the one-time sign-in (#sso=...) is passed to the console, then taken out of this page's address
+    var base = u.split("#")[0];
+    try { history.replaceState(null, "", location.pathname + "?u=" + encodeURIComponent(base)); } catch (e) { /* stays */ }
+    var f = document.createElement("iframe");
+    f.title = "Coordinator Console";
+    f.allow = "camera; clipboard-write; fullscreen"; f.allowFullscreen = true;
+    f.src = u;
+    document.body.appendChild(f);
+    f.onload = function () { document.getElementById("m").style.display = "none"; };
+  })();
+
+  // Full Screen for the page inside (My Trainings or a console): it asks, this page goes full screen, and tells it when that changes
+  var FS_ASK = null;
+  function fsTell() { if (!FS_ASK) return; try { FS_ASK.w.postMessage({ coaFsState: (document.fullscreenElement || document.webkitFullscreenElement) ? "on" : "off" }, FS_ASK.o); } catch (e) { /* closed */ } }
+  window.addEventListener("message", function (e) {
+    var d = e.data || {};
+    if (d.coaFs !== "toggle" || !e.source || !/^https:\/\/([a-z0-9-]+\.)*(googleusercontent|google)\.com$/.test(e.origin)) return;
+    FS_ASK = { w: e.source, o: e.origin };
+    var doc = document, el = doc.documentElement;
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) { try { (doc.exitFullscreen || doc.webkitExitFullscreen).call(doc); } catch (x) { /* fine */ } return; }
+    var req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req || !(doc.fullscreenEnabled || doc.webkitFullscreenEnabled)) { try { e.source.postMessage({ coaFsState: "no" }, e.origin); } catch (x) { /* closed */ } return; }
+    try { var p = req.call(el); if (p && p.catch) p.catch(function () { try { e.source.postMessage({ coaFsState: "no" }, e.origin); } catch (x) { /* closed */ } }); } catch (x) { try { e.source.postMessage({ coaFsState: "no" }, e.origin); } catch (y) { /* closed */ } }
+  });
+  document.addEventListener("fullscreenchange", fsTell); document.addEventListener("webkitfullscreenchange", fsTell);
+  if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("../sw.js", { scope: "../" }); } catch (e) { /* not needed here */ } }
+</script>
+</body>
+</html>

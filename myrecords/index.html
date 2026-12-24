@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Training Records</title>
+<!-- MYRECORDS/INDEX.HTML: this file goes in the folder "myrecords" of the unit's site, so the page is
+     <site>/myrecords/  (the link given to participants; the old /records/ address forwards here).
+     It is the whole My Training Records page. It must NOT be the main index.html (that one forwards to My Trainings).
+     It asks the training records registry: recordsUrl in the site's /config.js (made from web/site/config.example.js, not committed). From Phase 2 that is
+     the engine's web app address (the same /exec as myTrainingsUrl); before, it was the master database's. -->
+<script src="../config.js"></script>
+<style>
+  :root { --navy:#0a2a66; --teal:#0f766e; --gold:#c9a227; --ink:#1f2937; --muted:#64748b; --line:#e2e8f0; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; font-family:Arial, Helvetica, sans-serif; color:var(--ink); background:#eef3f5; display:flex; flex-direction:column; }
+  header { background:linear-gradient(120deg, var(--navy), var(--teal)); color:#fff; padding:30px 20px 70px; text-align:center; border-bottom:4px solid var(--gold); }
+  header .org { font-size:12px; letter-spacing:.14em; text-transform:uppercase; opacity:.85; }
+  header h1 { margin:10px 0 6px; font-size:28px; } header p { margin:0; opacity:.9; font-size:15px; }
+  main { width:100%; max-width:760px; margin:-44px auto 0; padding:0 16px 30px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:22px; box-shadow:0 4px 18px rgba(15,23,42,.07); }
+  .narrow { max-width:440px; margin:0 auto; }
+  label { display:block; font-weight:700; font-size:14px; margin-bottom:6px; }
+  input { width:100%; font:inherit; font-size:16px; padding:12px 14px; border:1.5px solid #cbd5e1; border-radius:10px; }
+  input:focus { outline:none; border-color:var(--teal); box-shadow:0 0 0 3px rgba(15,118,110,.15); }
+  #code { font-size:24px; letter-spacing:8px; text-align:center; }
+  .btn { display:inline-block; border:0; cursor:pointer; font:inherit; font-weight:700; padding:12px 18px; border-radius:10px; background:var(--teal); color:#fff; text-decoration:none; }
+  .btn.full { width:100%; margin-top:12px; } .btn:hover { background:#115e59; } .btn:disabled { opacity:.6; cursor:default; }
+  .btn.line { background:#fff; color:var(--teal); border:1.5px solid var(--teal); } .btn.line:hover { background:#f0fdfa; }
+  .btn.sm { padding:7px 12px; font-size:13px; }
+  .msg { margin-top:12px; font-size:14px; line-height:1.5; } .msg.err { color:#b42318; } .msg.ok { color:#0f766e; }
+  .hint { color:var(--muted); font-size:13px; line-height:1.55; margin-top:14px; }
+  .link { background:none; border:0; color:var(--teal); text-decoration:underline; cursor:pointer; font:inherit; font-size:13px; padding:0; }
+  .who { display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; }
+  .who .nm { font-size:20px; font-weight:800; } .who .sub { color:var(--muted); font-size:14px; margin-top:2px; } .who .grow { flex:1; min-width:200px; }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:18px 0 4px; }
+  .tile { background:#f8fafc; border:1px solid var(--line); border-radius:12px; padding:12px; text-align:center; }
+  .tile .n { font-size:26px; font-weight:800; color:var(--navy); } .tile .l { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  .yr { font-size:13px; font-weight:800; color:var(--muted); letter-spacing:.08em; margin:22px 4px 8px; }
+  .tr { background:#fff; border:1px solid var(--line); border-left:5px solid var(--teal); border-radius:12px; padding:14px 16px; margin-bottom:10px; }
+  .tr.part { border-left-color:#d97706; }
+  .tr h3 { margin:0 0 4px; font-size:16px; line-height:1.35; }
+  .tr .m { color:var(--muted); font-size:13.5px; line-height:1.5; }
+  .badge { display:inline-block; font-size:12px; font-weight:800; padding:2px 9px; border-radius:99px; margin-right:6px; }
+  .badge.ok { background:#dcfce7; color:#166534; } .badge.part { background:#fef3c7; color:#92400e; }
+  .bar { height:8px; background:#eef2f7; border-radius:99px; overflow:hidden; margin:8px 0 4px; max-width:320px; } .bar i { display:block; height:100%; background:var(--teal); border-radius:99px; }
+  .tr.part .bar i { background:#d97706; }
+  .cert { margin-top:10px; font-size:13.5px; } .dl { display:flex; gap:8px; flex-wrap:wrap; }
+  .about { max-width:760px; margin:26px auto 0; display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .about .it { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .about .ic { width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:#e6f4f1; color:var(--teal); font-size:19px; margin-bottom:10px; }
+  .about b { display:block; font-size:14.5px; margin-bottom:4px; } .about span { color:var(--muted); font-size:13px; line-height:1.5; }
+  .help { max-width:760px; margin:14px auto 0; text-align:center; color:var(--muted); font-size:13px; line-height:1.6; }
+  .help a { color:var(--teal); }
+  .empty { text-align:center; color:var(--muted); padding:30px 10px; }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:10px 16px 24px; margin-top:auto; }
+  @media print { header, footer, .noprint { display:none !important; } main { margin:0; max-width:none; } .card, .tr { box-shadow:none; break-inside:avoid; } body { background:#fff; } }
+  @media (max-width: 680px) { .about { grid-template-columns:1fr; gap:8px; } .about .it { display:flex; gap:12px; align-items:flex-start; padding:12px 14px; } .about .ic { flex:none; margin:0; } }
+  @media (max-width: 520px) { .tiles { grid-template-columns:repeat(3,1fr); gap:6px; } .tile .n { font-size:21px; } header h1 { font-size:23px; } }
+</style>
+</head>
+<body>
+  <header>
+    <div class="org" id="org"></div>
+    <h1>My Training Records</h1>
+    <p>Your COA trainings, attendance and certificates</p>
+  </header>
+  <main id="app">
+    <div class="card narrow" id="step1">
+      <label for="email">Your Email</label>
+      <input id="email" type="email" autocomplete="email" placeholder="the email you used for the trainings">
+      <button class="btn full" id="send">Send Me a Code</button>
+      <div class="msg" id="m1" role="status"></div>
+      <div class="hint">Use the email you gave when you registered for the trainings. We send a 6-digit code to it, so only you can see your records.</div>
+    </div>
+    <div class="card narrow" id="step2" hidden>
+      <label for="code">The 6-Digit Code from Your Email</label>
+      <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+      <button class="btn full" id="verify">Show My Records</button>
+      <div class="msg" id="m2" role="status"></div>
+      <div class="hint">If <b id="sentto"></b> is on file, the code was sent there. Not there after a few minutes? Check the Spam folder and the email you typed: only the email you gave for your trainings gets a code. Still nothing? Please write to the training office. <button class="link" id="again">Use Another Email</button></div>
+    </div>
+    <div id="intro">
+      <div class="about">
+        <div class="it"><div class="ic">&#128218;</div><div><b>Every training you attended</b><span>The COA trainings recorded under your email, newest first, grouped by year.</span></div></div>
+        <div class="it"><div class="ic">&#128197;</div><div><b>Your attendance</b><span>How many days you attended each training, and whether you completed it.</span></div></div>
+        <div class="it"><div class="ic">&#127891;</div><div><b>Your certificates</b><span>Download the e-copies of your Certificate of Training and Certificate of Attendance.</span></div></div>
+      </div>
+      <div class="help">Your records are private: only someone who can open your email can see them. Records appear once the training&rsquo;s coordinator sends them, usually within a week after the training.<br><span id="helpline">Need help? Email the training office at <a id="helpmail" href="#"></a>.</span></div>
+    </div>
+    <div id="recs" hidden></div>
+  </main>
+  <footer><span id="foot-office"></span>Your records come from the trainings&rsquo; attendance, sent by the training coordinators. Something wrong or missing? Please write to the coordinator of that training.</footer>
+<script>
+  // This unit's values, from the site's /config.js (Phase 1, DECISIONS D14). Nothing unit-specific is in this file.
+  var SITE = window.COA_SITE || {};
+  var MASTER_URL = String(SITE.recordsUrl || "");     // the /exec address of the training records registry: the engine's web app (Phase 2), Deploy -> Web app -> Anyone
+  var HELP_EMAIL = String(SITE.helpEmail || "");      // shown under the sign-in box ("Need help?")
+  var $ = function (id) { return document.getElementById(id); };
+  (function () {
+    var org = [SITE.agencyName, SITE.officeName].filter(Boolean).join(" \u2022 ");
+    $("org").textContent = org;
+    if (SITE.officeName) { $("foot-office").textContent = SITE.officeName + " \u00b7 "; document.title = "My Training Records \u00b7 " + SITE.officeName; }
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(HELP_EMAIL)) { $("helpmail").textContent = HELP_EMAIL; $("helpmail").href = "mailto:" + HELP_EMAIL; } else $("helpline").style.display = "none";
+  })();
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var EMAIL = "", TOKEN = "";
+  try { TOKEN = sessionStorage.getItem("coaRecTok") || ""; EMAIL = sessionStorage.getItem("coaRecEmail") || ""; } catch (e) { TOKEN = ""; }
+  function ask(o) {
+    return fetch(MASTER_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(o) })
+      .then(function (r) { return r.json(); });
+  }
+  function busy(b, on, t) { b.disabled = on; if (on) { b.dataset.t = b.textContent; b.textContent = t; } else if (b.dataset.t) b.textContent = b.dataset.t; }
+  function msg(id, text, bad) { var m = $(id); m.textContent = text || ""; m.className = "msg " + (bad ? "err" : "ok"); }
+  $("send").onclick = function () {
+    var b = this, e = $("email").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { msg("m1", "Please type a valid email address.", true); return; }
+    busy(b, true, "Sending...");
+    ask({ action: "portalCode", email: e }).then(function (r) {
+      busy(b, false);
+      if (!r.ok) { msg("m1", r.message, true); return; }
+      EMAIL = e; $("sentto").textContent = e; $("step1").hidden = true; $("step2").hidden = false; $("code").value = ""; msg("m2", r.message); $("code").focus();
+    }).catch(function () { busy(b, false); msg("m1", "No connection. Please try again.", true); });
+  };
+  $("email").addEventListener("keydown", function (e) { if (e.key === "Enter") $("send").click(); });
+  $("code").addEventListener("keydown", function (e) { if (e.key === "Enter") $("verify").click(); });
+  $("code").addEventListener("input", function () { this.value = this.value.replace(/\D/g, "").slice(0, 6); if (this.value.length === 6) $("verify").click(); });
+  $("again").onclick = function () { $("step2").hidden = true; $("step1").hidden = false; msg("m1", ""); };
+  $("verify").onclick = function () {
+    var b = this, c = $("code").value;
+    if (c.length !== 6) { msg("m2", "The code has 6 digits.", true); return; }
+    busy(b, true, "Checking...");
+    ask({ action: "portalVerify", email: EMAIL, code: c }).then(function (r) {
+      busy(b, false);
+      if (!r.ok) { msg("m2", r.message, true); return; }
+      TOKEN = r.token; try { sessionStorage.setItem("coaRecTok", TOKEN); sessionStorage.setItem("coaRecEmail", EMAIL); } catch (e) { /* this page only */ }
+      load();
+    }).catch(function () { busy(b, false); msg("m2", "No connection. Please try again.", true); });
+  };
+  function signOut() { TOKEN = ""; try { sessionStorage.removeItem("coaRecTok"); } catch (e) { /* gone */ } $("recs").hidden = true; $("step2").hidden = true; $("step1").hidden = false; $("intro").hidden = false; msg("m1", ""); }
+  function load() {
+    $("step1").hidden = true; $("step2").hidden = true; $("intro").hidden = true; $("recs").hidden = false;
+    $("recs").innerHTML = '<div class="card"><div class="empty">Loading your records...</div></div>';
+    ask({ action: "portalRecords", token: TOKEN }).then(function (r) {
+      if (!r.ok) { signOut(); msg("m1", r.message, true); return; }
+      paint(r);
+    }).catch(function () { $("recs").innerHTML = '<div class="card"><div class="empty">No connection. <button class="link" onclick="location.reload()">Try Again</button></div></div>'; });
+  }
+  // the certificates of one training: the e-copies to download (Certificate of Training for those who completed it; the Certificate of
+  // Attendance for everyone listed on it), or what to do when there is no e-copy
+  function certLine(t, ok) {
+    var b = [];
+    if (t.cert) b.push('<a class="btn sm" href="' + esc(t.cert) + '" target="_blank" rel="noopener">&#127891; Certificate of Training</a>');
+    if (t.certAtt) b.push('<a class="btn sm line" href="' + esc(t.certAtt) + '" target="_blank" rel="noopener">&#128196; Certificate of Attendance</a>');
+    var h = b.length ? '<div class="m" style="margin-bottom:6px">Download the e-copy of your certificate' + (b.length > 1 ? "s" : "") + ':</div><div class="dl">' + b.join("") + '</div>' : "";
+    if (!ok) h += '<div class="m"' + (b.length ? ' style="margin-top:6px"' : "") + '>No Certificate of Training: the attendance was below what is needed to complete the training.</div>';
+    else if (!b.length) h += '<span class="m">&#127891; A certificate was issued for this training. For a copy, please ask the coordinator of this training.</span>';
+    return h;
+  }
+  function paint(r) {
+    var T = r.totals || {}, list = r.trainings || [], years = {};
+    list.forEach(function (t) { var y = t.year || "Other"; (years[y] = years[y] || []).push(t); });
+    var h = '<div class="card"><div class="who"><div class="grow"><div class="nm">' + esc(r.name || r.email) + '</div><div class="sub">' + esc([r.position, r.office].filter(Boolean).join(" · ")) + '</div><div class="sub">' + esc(r.email) + '</div></div>' +
+      '<div class="noprint"><button class="btn line sm" onclick="window.print()">Print or Save as PDF</button> <button class="btn line sm" id="out">Sign Out</button></div></div>' +
+      '<div class="tiles"><div class="tile"><div class="n">' + (T.trainings || 0) + '</div><div class="l">Trainings</div></div><div class="tile"><div class="n">' + (T.completed || 0) + '</div><div class="l">Completed</div></div><div class="tile"><div class="n">' + (T.days || 0) + '</div><div class="l">Days attended</div></div></div></div>';
+    if (!list.length) h += '<div class="card" style="margin-top:14px"><div class="empty">No training is recorded under this email yet.<br>Records appear once the training&rsquo;s coordinator sends them, usually within a week after the training.</div></div>';
+    Object.keys(years).sort().reverse().forEach(function (y) {
+      h += '<div class="yr">' + esc(y) + '</div>';
+      years[y].forEach(function (t) {
+        var ok = /complete/i.test(t.status) && !/incomplete/i.test(t.status), pct = Math.max(0, Math.min(100, Math.round(t.pct || 0)));
+        h += '<div class="tr' + (ok ? "" : " part") + '"><h3>' + esc(t.title) + '</h3>' +
+          '<div class="m">' + esc([t.dates, t.venue].filter(Boolean).join(" · ")) + (t.mode ? " · " + esc(t.mode) : "") + '</div>' +
+          '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+          '<div class="m"><span class="badge ' + (ok ? "ok" : "part") + '">' + (ok ? "Completed" : "Incomplete") + '</span>' + (t.of ? "Attended " + esc(t.days) + " of " + esc(t.of) + " day" + (t.of === 1 ? "" : "s") : "") + (pct ? " (" + pct + "%)" : "") + '</div>' +
+          '<div class="cert">' + certLine(t, ok) + '</div></div>';
+      });
+    });
+    $("recs").innerHTML = h;
+    $("out").onclick = signOut;
+  }
+  // a test link from the master database's menu (Open My Training Records as a Participant): #t=<one-hour sign-in>
+  (function () { var m = /(?:^|[#&])t=([a-f0-9]{40,})/.exec(location.hash); if (m) { TOKEN = m[1]; try { sessionStorage.setItem("coaRecTok", TOKEN); } catch (e) { /* this visit */ } try { history.replaceState(null, "", location.pathname); } catch (e) { /* stays */ } } })();
+  if (TOKEN) load();
+</script>
+</body>
+</html>
