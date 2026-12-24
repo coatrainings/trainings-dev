@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training Registration Form</title>
+<!-- REGISTER/INDEX.HTML (<site>/register/?y=2027): the office's address of the public Training Registration Form (S57).
+     It shows the form of the engine inside this page and keeps nothing itself.
+     The engine's address comes from myTrainingsUrl in the site's config.js, one folder up, so the site may also be in a folder of its host.
+     The address of this page goes in Backstage → Office & Drive → Web pages (Registration_Page_URL). -->
+<script src="../config.js"></script>
+<style>
+  html, body { margin:0; height:100%; background:#f3f5f8; }
+  iframe { position:fixed; inset:0; width:100%; height:100%; border:0; display:block; }
+  .box { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; font-family:Arial, Helvetica, sans-serif; color:#475569; font-size:15px; line-height:1.5; text-align:center; padding:20px; }
+  .box a { color:#0b2a6b; font-weight:700; }
+</style>
+</head>
+<body>
+<div class="box" id="m" role="status">Opening the Training Registration Form...</div>
+<script>
+  var SITE = window.COA_SITE || {}, ENGINE = String(SITE.myTrainingsUrl || ""), box = document.getElementById("m");
+  if (!/^https:\/\/script\.google\.com\/(a\/)?macros\/[\w.\/-]+\/exec$/.test(ENGINE) || /YOUR_/.test(ENGINE)) {
+    box.textContent = "This page is not set up yet. Please ask the training office for the registration link.";
+  } else {
+    var y = (/[?&]y=(\d{4})(?:&|$)/.exec(location.search) || [])[1], f = document.createElement("iframe"), src = ENGINE + "?page=register" + (y ? "&y=" + y : "");      // only the year is passed on
+    f.title = "Training Registration Form"; f.src = src;
+    var slow = setTimeout(function () {                          // the form may also be opened by itself
+      box.textContent = "The form is taking long to open."; var a = document.createElement("a"); a.href = src; a.textContent = "Open the Form Directly"; box.appendChild(a); f.style.display = "none";
+    }, 20000);
+    f.onload = function () { clearTimeout(slow); f.style.display = "block"; box.style.display = "none"; };
+    document.body.appendChild(f);
+  }
+</script>
+</body>
+</html>
