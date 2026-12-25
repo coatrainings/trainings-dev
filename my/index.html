@@ -41,7 +41,7 @@
     // a link that carries its own sign-in (#s=...) is used as it is; other links of My Trainings (#signin=...) pass through
     var h = /(?:^|[#&])s=([a-f0-9]{40,})/.exec(location.hash), tok = h ? h[1] : kept();
     var pass = !h && /(?:^|[#&])signin=/.test(location.hash) ? location.hash : "";
-    if (location.hash) { try { history.replaceState(null, "", location.pathname); } catch (e) { /* stays in the address */ } }
+    if (location.hash) { try { history.replaceState(history.state, "", location.pathname); } catch (e) { /* stays in the address */ } }
     var f = document.createElement("iframe");
     f.title = "My Trainings";
     f.allow = "fullscreen; clipboard-write"; f.allowFullscreen = true;
@@ -104,6 +104,7 @@
   document.addEventListener("fullscreenchange", fsTell); document.addEventListener("webkitfullscreenchange", fsTell);
   if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js"); } catch (e) { /* the page still works, only not installable */ } }
 </script>
+<script src="back.js"></script><!-- the Back button of the phone -->
 <noscript><div class="box">My Trainings needs JavaScript.</div></noscript>
 </body>
 </html>

@@ -35,7 +35,7 @@
     if (!ok) { document.getElementById("m").innerHTML = 'This console link is not valid.<br><a href="../">Back to My Trainings</a>'; return; }
     // the one-time sign-in (#sso=...) is passed to the console, then taken out of this page's address
     var base = u.split("#")[0];
-    try { history.replaceState(null, "", location.pathname + "?u=" + encodeURIComponent(base)); } catch (e) { /* stays */ }
+    try { history.replaceState(history.state, "", location.pathname + "?u=" + encodeURIComponent(base)); } catch (e) { /* stays */ }
     var f = document.createElement("iframe");
     f.title = "Coordinator Console";
     f.allow = "camera; clipboard-write; fullscreen"; f.allowFullscreen = true;
@@ -60,5 +60,6 @@
   document.addEventListener("fullscreenchange", fsTell); document.addEventListener("webkitfullscreenchange", fsTell);
   if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("../sw.js", { scope: "../" }); } catch (e) { /* not needed here */ } }
 </script>
+<script src="../back.js"></script><!-- the Back button of the phone -->
 </body>
 </html>
