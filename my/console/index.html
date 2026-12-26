@@ -60,6 +60,7 @@
   document.addEventListener("fullscreenchange", fsTell); document.addEventListener("webkitfullscreenchange", fsTell);
   if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("../sw.js", { scope: "../" }); } catch (e) { /* not needed here */ } }
 </script>
+<script src="../bar.js"></script><!-- the installed app without a title bar -->
 <script src="../back.js"></script><!-- the Back button of the phone -->
 </body>
 </html>

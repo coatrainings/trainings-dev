@@ -46,7 +46,7 @@
     f.title = "My Trainings";
     f.allow = "fullscreen; clipboard-write"; f.allowFullscreen = true;
     // opened as the installed app: the consoles open inside the app too (My Trainings sends them to console/)
-    var app = false; try { app = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; } catch (e) { app = false; }
+    var app = false; try { app = window.matchMedia("(display-mode: standalone), (display-mode: window-controls-overlay)").matches || window.navigator.standalone === true; } catch (e) { app = false; }
     f.src = MY_TRAININGS + (app ? "?app=1" : "?host=1")   /* host=1: My Trainings knows it sits inside this page (iPhone Safari does not tell it), so Install App gives the steps, not a link back here */ + (pass || (tok ? "#s=" + tok : ""));
     document.body.appendChild(f);
     f.onload = function () { document.getElementById("m").style.display = "none"; };
@@ -66,7 +66,7 @@
   function getI() { try { return localStorage.getItem(IKEY) === "1"; } catch (e) { return false; } }
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); PROMPT = e; setI(false); });   // offered = not installed
   window.addEventListener("appinstalled", function () { PROMPT = null; setI(true); });
-  function standalone() { try { return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; } catch (e) { return false; } }
+  function standalone() { try { return window.matchMedia("(display-mode: standalone), (display-mode: window-controls-overlay)").matches || window.navigator.standalone === true; } catch (e) { return false; } }
   function installAsk(reply) {
     if (standalone()) return reply({ state: "app" });
     if (PROMPT) {
@@ -104,6 +104,7 @@
   document.addEventListener("fullscreenchange", fsTell); document.addEventListener("webkitfullscreenchange", fsTell);
   if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js"); } catch (e) { /* the page still works, only not installable */ } }
 </script>
+<script src="bar.js"></script><!-- the installed app without a title bar -->
 <script src="back.js"></script><!-- the Back button of the phone -->
 <noscript><div class="box">My Trainings needs JavaScript.</div></noscript>
 </body>

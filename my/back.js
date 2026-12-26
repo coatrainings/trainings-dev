@@ -6,7 +6,7 @@
 // One step for each tap, never several at once: Chrome skips the steps that a page adds by itself.
 // Phones, tablets and the installed app only. In a computer's browser the Back button stays as it is. An older engine never says "tap", so nothing changes.
 (function () {
-  var app = false, touch = false; try { app = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; touch = window.matchMedia("(pointer: coarse)").matches; } catch (e) { return; }
+  var app = false, touch = false; try { app = window.matchMedia("(display-mode: standalone), (display-mode: window-controls-overlay)").matches || window.navigator.standalone === true; touch = window.matchMedia("(pointer: coarse)").matches; } catch (e) { return; }
   if (!app && !touch) return;
   var MAX = 12, OK = /^https:\/\/([a-z0-9-]+\.)*(googleusercontent|google)\.com$/, CONSOLE = /\/console\/(index\.html)?$/.test(location.pathname);
   var at = function (s) { return s && Number(s.coaBack) || 0; }, cur = at(history.state), inside = null, own = false;
