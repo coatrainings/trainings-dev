@@ -57,9 +57,12 @@
   @media print { header, footer, .noprint { display:none !important; } main { margin:0; max-width:none; } .card, .tr { box-shadow:none; break-inside:avoid; } body { background:#fff; } }
   @media (max-width: 680px) { .about { grid-template-columns:1fr; gap:8px; } .about .it { display:flex; gap:12px; align-items:flex-start; padding:12px 14px; } .about .ic { flex:none; margin:0; } }
   @media (max-width: 520px) { .tiles { grid-template-columns:repeat(3,1fr); gap:6px; } .tile .n { font-size:21px; } header h1 { font-size:23px; } }
+  svg.i { width:1.2em; height:1.2em; vertical-align:-.22em; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 </style>
 </head>
 <body>
+  <!-- the signs of this page: the same drawings as src/Icons.html of the engine -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-book" viewBox="0 0 24 24"><path d="M5 5.500A2.5 2.5 0 0 1 7.5 3H19v14.500H7.500A2.5 2.5 0 0 0 5 20zM5 20a1.5 1.5 0 0 0 1.5 1H19v-3.5"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><path d="M4 5.500h16V20H4zM4 10h16M8 3v4M16 3v4"/></symbol><symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.500L7 21l5-2.800L17 21l-1.5-7.5"/></symbol><symbol id="i-paper" viewBox="0 0 24 24"><path d="M13.5 3H5.500v18h13V8zM13.5 3v5h5M8.5 12.500h7M8.5 16.500h7"/></symbol></svg>
   <header>
     <div class="org" id="org"></div>
     <h1>My Training Records</h1>
@@ -82,9 +85,9 @@
     </div>
     <div id="intro">
       <div class="about">
-        <div class="it"><div class="ic">&#128218;</div><div><b>Every training you attended</b><span>The COA trainings recorded under your email, newest first, grouped by year.</span></div></div>
-        <div class="it"><div class="ic">&#128197;</div><div><b>Your attendance</b><span>How many days you attended each training, and whether you completed it.</span></div></div>
-        <div class="it"><div class="ic">&#127891;</div><div><b>Your certificates</b><span>Download the e-copies of your Certificate of Training and Certificate of Attendance.</span></div></div>
+        <div class="it"><div class="ic"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg></div><div><b>Every training you attended</b><span>The COA trainings recorded under your email, newest first, grouped by year.</span></div></div>
+        <div class="it"><div class="ic"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg></div><div><b>Your attendance</b><span>How many days you attended each training, and whether you completed it.</span></div></div>
+        <div class="it"><div class="ic"><svg class="i" aria-hidden="true"><use href="#i-award"/></svg></div><div><b>Your certificates</b><span>Download the e-copies of your Certificate of Training and Certificate of Attendance.</span></div></div>
       </div>
       <div class="help">Your records are private: only someone who can open your email can see them. Records appear once the training&rsquo;s coordinator sends them, usually within a week after the training.<br><span id="helpline">Need help? Email the training office at <a id="helpmail" href="#"></a>.</span></div>
     </div>
@@ -150,11 +153,11 @@
   // Attendance for everyone listed on it), or what to do when there is no e-copy
   function certLine(t, ok) {
     var b = [];
-    if (t.cert) b.push('<a class="btn sm" href="' + esc(t.cert) + '" target="_blank" rel="noopener">&#127891; Certificate of Training</a>');
-    if (t.certAtt) b.push('<a class="btn sm line" href="' + esc(t.certAtt) + '" target="_blank" rel="noopener">&#128196; Certificate of Attendance</a>');
+    if (t.cert) b.push('<a class="btn sm" href="' + esc(t.cert) + '" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-award"/></svg> Certificate of Training</a>');
+    if (t.certAtt) b.push('<a class="btn sm line" href="' + esc(t.certAtt) + '" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-paper"/></svg> Certificate of Attendance</a>');
     var h = b.length ? '<div class="m" style="margin-bottom:6px">Download the e-copy of your certificate' + (b.length > 1 ? "s" : "") + ':</div><div class="dl">' + b.join("") + '</div>' : "";
     if (!ok) h += '<div class="m"' + (b.length ? ' style="margin-top:6px"' : "") + '>No Certificate of Training: the attendance was below what is needed to complete the training.</div>';
-    else if (!b.length) h += '<span class="m">&#127891; A certificate was issued for this training. For a copy, please ask the coordinator of this training.</span>';
+    else if (!b.length) h += '<span class="m"><svg class="i" aria-hidden="true"><use href="#i-award"/></svg> A certificate was issued for this training. For a copy, please ask the coordinator of this training.</span>';
     return h;
   }
   function paint(r) {

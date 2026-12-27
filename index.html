@@ -27,9 +27,12 @@
   .line { border:1.5px solid var(--teal); color:var(--teal); } .line:hover { background:#f0fdfa; }
   .ic { width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; background:#ccfbf1; color:var(--teal); font-size:22px; margin-bottom:12px; }
   footer { text-align:center; color:var(--muted); font-size:12px; padding:10px 16px 24px; margin-top:auto; }
+  svg.i { width:1.2em; height:1.2em; vertical-align:-.22em; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 </style>
 </head>
 <body>
+  <!-- the signs of this page: the same drawings as src/Icons.html of the engine -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-list" viewBox="0 0 24 24"><path d="M8.5 6H20M8.5 12H20M8.5 18H20M4 6v.1M4 12v.1M4 18v.1"/></symbol></svg>
   <header>
     <div class="org" id="org"></div>
     <script>(function () { var S = window.COA_SITE || {}; document.getElementById("org").textContent = [S.agencyName, S.officeName].filter(Boolean).join(" \u2022 "); })();</script>
@@ -38,7 +41,7 @@
   </header>
   <main>
     <div class="card">
-      <div class="ic">&#9776;</div>
+      <div class="ic"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg></div>
       <h2>My Trainings</h2>
       <p>All the trainings you handle: open their consoles, see what to do today, the calendar and the training fees. Sign in with your email.</p>
       <a class="btn main" href="my/">Open My Trainings</a>
