@@ -7,7 +7,8 @@
 <meta name="robots" content="noindex">
 <title>Your QR Code</title>
 <!-- QR/INDEX.HTML (<site>/qr/): a participant's QR code, as large as the screen allows, for the registration desk.
-     The advisory email links here when the QR code is tapped: ?c=<the code in the QR> &n=<participant number> &t=<training title>.
+     The advisory email links here when the QR code is tapped: #c=<the code in the QR> &n=<participant number> &t=<training title>.
+     What is after # stays in the phone; links of emails sent before S143 have ? and still work. The phone draws the code (qrcode.js): nothing is asked from another website.
      Tapping the code goes full screen (where the phone allows it); the screen is kept on while the page is open. -->
 <style>
   html, body { margin:0; height:100%; background:#fff; color:#0f172a; font-family:Arial, Helvetica, sans-serif; }
@@ -25,14 +26,15 @@
 <div class="no" id="no"></div>
 <div class="t" id="t"></div>
 <div class="hint" id="hint">Turn your screen brightness up. Tap the code for full screen.</div>
+<script src="qrcode.js"></script>
 <script>
   (function () {
-    var p = new URLSearchParams(location.search), c = (p.get("c") || "").slice(0, 80), n = (p.get("n") || "").slice(0, 20), t = (p.get("t") || "").slice(0, 120);
+    var p = new URLSearchParams(/[#&]c=/.test(location.hash) ? location.hash.slice(1) : location.search), c = (p.get("c") || "").slice(0, 80), n = (p.get("n") || "").slice(0, 20), t = (p.get("t") || "").slice(0, 120);
     if (!c) { document.body.innerHTML = '<div class="err">This QR code link is not complete. Open the QR code from your advisory email again.</div>'; return; }
     var img = document.getElementById("qr");
-    img.src = "https://quickchart.io/qr?size=900&margin=2&ecLevel=M&text=" + encodeURIComponent(c);
-    img.onload = function () { img.hidden = false; };
-    img.onerror = function () { document.getElementById("hint").textContent = "The QR code could not be loaded. Check your internet connection, or use the QR code in your email."; };
+    try { qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"]; var q = qrcode(0, "M"), s; q.addData(c); q.make(); s = Math.ceil(900 / (q.getModuleCount() + 8)); img.src = q.createDataURL(s, s * 4); img.hidden = false; }
+    catch (e) { document.getElementById("hint").textContent = "The QR code could not be shown. Check your internet connection and open the link again, or use the QR code in your email."; }
+    window.addEventListener("hashchange", function () { location.reload(); });      // another code opened in the same window
     document.getElementById("no").textContent = n ? "Participant No. " + n : "";
     document.getElementById("t").textContent = t;
     document.title = n ? "QR Code: No. " + n : "Your QR Code";

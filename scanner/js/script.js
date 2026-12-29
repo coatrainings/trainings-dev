@@ -686,8 +686,9 @@ function coaExtrasTick_() {
     const on = !!COA_EVAL && now >= Number(COA_EVAL.from || 0);
     ev.hidden = !on;
     if (on) {
-      const img = coaEl("ev-img"), src = /^data:image\/png;base64,/.test(String(COA_EVAL.img || "")) ? COA_EVAL.img : "https://quickchart.io/qr?size=300&margin=1&text=" + encodeURIComponent(COA_EVAL.url);
-      if (img && img.getAttribute("src") !== src) img.setAttribute("src", src);
+      const img = coaEl("ev-img"), src = /^data:image\/png;base64,/.test(String(COA_EVAL.img || "")) ? COA_EVAL.img : "";      // drawn by the engine: nothing is asked from another website (S143)
+      if (img && (img.getAttribute("src") || "") !== src) { if (src) img.setAttribute("src", src); else img.removeAttribute("src"); }
+      if (img) img.hidden = !src;
       const u = coaEl("ev-url"); if (u) { let host = ""; try { host = new URL(COA_EVAL.url).hostname.replace(/^www\./, ""); } catch (e) { host = ""; } u.textContent = host; }
     }
   }
