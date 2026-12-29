@@ -26,6 +26,47 @@ function coaRandomId_(prefix, n) {
   const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", b = new Uint8Array(n); crypto.getRandomValues(b);      // 32 signs
   return prefix + Array.from(b, x => A[x % 32]).join("");
 }
+// ---- THE CLOCK OF THIS DEVICE: compared with the server's each time the numbers are refreshed (S140). More than 2 minutes off: a strip says so, and every new
+// scan gets the server's time. performance.now() does not follow the clock, so a clock changed while the page is open is noticed, and the difference is dropped until the next check.
+const COA_CLOCK_MAX = 120000;
+let coaClock = null;                  // { off: this device minus the server, in ms (0 = right), mark: what a change of the clock is noticed by }
+function coaClockMark_() { return Date.now() - performance.now(); }
+function coaClockSet_(serverNow, tookMs) {
+  coaClockNone = typeof serverNow !== "number" || !isFinite(serverNow); if (coaClockNone) return;      // an engine from before S140: no check
+  const off = Date.now() - tookMs / 2 - serverNow;                        // the answer took about half of the time to come back
+  coaClock = { off: Math.abs(off) - tookMs / 2 > COA_CLOCK_MAX ? off : 0, mark: coaClockMark_() };
+  coaClockPaint_();
+}
+// before anything is sent: the first check, so a scan from a wrong clock never goes out without saying so. It waits 5 seconds at most, and not with an older engine
+let coaClockNone = false, coaClockAsk = null;
+function coaClockReady_() {
+  if (coaClockOff_() !== null || coaClockNone || COA_PREVIEW) return Promise.resolve();
+  if (!coaClockAsk) coaClockAsk = Promise.race([refreshAttendanceCount(), new Promise(f => setTimeout(f, 5000))]).catch(() => {}).then(() => { coaClockAsk = null; });
+  return coaClockAsk;
+}
+function coaClockOff_() {
+  if (coaClock && Math.abs(coaClockMark_() - coaClock.mark) > 5000) { coaClock = null; coaSeen = {}; coaClockPaint_(); setTimeout(refreshAttendanceCount, 0); }      // changed (or the device slept): checked again now
+  return coaClock ? coaClock.off : null;
+}
+function coaMinutes_(ms) { return Math.round(ms / 60000); }
+// the time of a scan made now. clock: the minutes this device is off, or null when it could not be checked yet
+function coaStamp_() { const off = coaClockOff_(); return { timestamp: new Date(Date.now() - (off || 0)).toISOString(), clock: off === null ? null : coaMinutes_(off) }; }
+// what is sent with it: nothing when the clock was right. A scan made before the check, on a clock found to be off, says that it kept this device's time
+function coaClockSend_(item) {
+  if (typeof item.clock === "number") return item.clock ? { clockOff: item.clock } : {};
+  const off = coaClockOff_(); return off ? { clockOff: coaMinutes_(off), clockKept: true } : {};
+}
+// for a check-in or walk-in, which is sent at once
+function coaStampSend_() { const s = coaStamp_(); return { timestamp: s.timestamp, ...(s.clock ? { clockOff: s.clock } : {}) }; }
+function coaClockPaint_() {
+  const el = document.getElementById("coa-clock"); if (!el) return;
+  const off = coaClock ? coaClock.off : 0; el.hidden = !off; if (!off) return;
+  const m = Math.abs(coaMinutes_(off)), h = Math.floor(m / 60), n = offlineQueue.filter(x => typeof x.clock !== "number").length;
+  const long = h >= 24 ? Math.round(h / 24) + " day(s)" : h ? h + (h === 1 ? " hour" : " hours") + (m % 60 ? " " + (m % 60) + " min" : "") : m + " minutes";
+  const text = "This device's clock is " + long + (off > 0 ? " ahead" : " behind") + ". The right time is used. Please correct the clock." +
+    (n ? " " + n + (n === 1 ? " waiting scan was" : " waiting scans were") + " made before this was known: check the times on the Scan Log." : "");
+  if (el.textContent !== text) el.textContent = text;
+}
 function coaScanId_() { return coaRandomId_("S-", 20); }
 const COA_DEVICE_KEY = "coaDeviceId";
 let coaDevice = "";
@@ -198,7 +239,7 @@ function coaSubmit_(decodedText, source) {
 
   const scanData = {
     id: scannedId,
-    timestamp: new Date().toISOString(), // Actual moment of the scan (kept even if synced later)
+    ...coaStamp_(),                                                       // the actual moment of the scan (kept even if synced later)
     scanId: coaScanId_(),                                                 // kept with the scan, also when it is sent again
     station: coaStation,                                                  // the name of this scanner station (kept with a scan saved offline)
     mode: coaGate ? "break" : ""                                          // Breaks mode: Out / Back at the gate, not the log-in / log-out
@@ -311,6 +352,7 @@ function buildPayload(item) {
     scanId: item.scanId || "",
     deviceId: coaDeviceId_(),
     timestamp: item.timestamp, // Server uses this as the real scan time
+    ...coaClockSend_(item),
     station: item.station || "",
     mode: item.mode || ""
   });
@@ -320,13 +362,13 @@ function sendScanToBackend(scanData) {
   const sentAt = performance.now();
   const stop = scanData.atOnce ? new AbortController() : null;            // nobody waits at the screen for it: after 45 seconds it joins the waiting scans
   const stopTimer = stop ? setTimeout(() => stop.abort(), 45000) : null;
-  fetch(SCRIPT_URL, {
+  coaClockReady_().then(() => fetch(SCRIPT_URL, {
     method: "POST",
     mode: "cors",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: buildPayload(scanData),
     ...(stop ? { signal: stop.signal } : {})
-  })
+  }))
     .then(response => {
       if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
       return response.json();
@@ -419,6 +461,7 @@ async function syncOfflineQueue() {
   let quiet = true;                                                       // only scans already shown as "Scanned": no message over the person now at the scanner
 
   try {
+    await coaClockReady_();
     while (offlineQueue.length > 0) {
       const item = offlineQueue[0];
 
@@ -710,8 +753,10 @@ async function refreshAttendanceCount() {
   if (!navigator.onLine) return;
   try {
     const sep = SCRIPT_URL.includes("?") ? "&" : "?";
+    const asked = performance.now();
     const res = await fetch(SCRIPT_URL + sep + "t=" + Date.now() + "&pq=" + (offlineQueue.length + coaSending.length + heldScans.length) + "&st=" + encodeURIComponent(coaStation || "") + COA_Q, { redirect: "follow" });   // the sheet warns Start New Training while scans wait here
-    const data = await res.json();
+    const took = performance.now() - asked, data = await res.json();
+    coaClockSet_(data.now, took);
     coaApplySheet_(data);
     try { localStorage.setItem(COA_LAST_KEY, JSON.stringify({ day: new Date().toDateString(), url: COA_SRC, data: { theme: data.theme, title: data.title, schedule: data.schedule, present: data.present, total: data.total, program: data.program, evalQr: data.evalQr, testMode: data.testMode } })); } catch (eS) { /* not kept */ }
   } catch (err) {
@@ -1237,7 +1282,7 @@ async function confirmManual() {
       pin: manualPin,
       id: manualSelected.id,
       scanId: coaTryId_("manual|" + manualSelected.id),
-      timestamp: new Date().toISOString()
+      ...coaStampSend_()
     });
 
     if (!coaServerBusy_(result.message)) coaTry = null;                                     // answered: the next one is a new check-in
@@ -1295,7 +1340,7 @@ async function saveWalkIn() {
       surname: val("wi-surname"), firstName: val("wi-first"), middleInitial: val("wi-mi"), suffix: val("wi-suffix"), sex: val("wi-sex"),
       position: val("wi-position"), office: val("wi-office"), rank: val("wi-rank"), service: val("wi-service"), email: val("wi-email"),
       scanId: coaTryId_("walkin|" + val("wi-surname") + "|" + val("wi-first") + "|" + val("wi-mi") + "|" + val("wi-suffix")),
-      timestamp: new Date().toISOString()
+      ...coaStampSend_()
     });
     if (!coaServerBusy_(result.message)) coaTry = null;                                     // answered: the next one is a new walk-in
     if (result.status === "success") {
@@ -1401,7 +1446,7 @@ async function loadVoidScans(p) {
 function showVoidConfirm() {
   manualEl("void-confirm-name").textContent = voidSelected.person.name;
   manualEl("void-confirm-meta").textContent = "No. " + voidSelected.person.id + "  •  " + voidSelected.scan.label;
-  manualEl("void-reason").value = "";
+  manualEl("void-why").value = ""; manualEl("void-reason").value = ""; manualEl("void-reason").hidden = true;
   manualEl("void-error").textContent = "";
   manualShowStep("voidconfirm");
   resetManualLockTimer();
@@ -1410,12 +1455,14 @@ function showVoidConfirm() {
 async function confirmVoid() {
   if (manualBusy || !voidSelected) return;
   if (!navigator.onLine) { manualEl("void-error").textContent = "Voiding needs an internet connection."; return; }
+  const pick = manualEl("void-why").value, why = pick === "other" ? manualEl("void-reason").value.trim() : pick;      // a void always has its reason (S140)
+  if (!why) { manualEl("void-error").textContent = pick ? "Type the reason." : "Choose the reason."; manualEl(pick ? "void-reason" : "void-why").focus(); return; }
   const btn = manualEl("void-confirm");
   manualBusy = true; btn.disabled = true; btn.textContent = "Voiding...";
   try {
     const result = await postToBackend({
       action: "voidScan", pin: manualPin, id: voidSelected.person.id,
-      row: voidSelected.scan.row, stamp: voidSelected.scan.stamp, reason: manualEl("void-reason").value.trim()
+      row: voidSelected.scan.row, stamp: voidSelected.scan.stamp, reason: why
     });
     if (result.status === "success") {
       closeManualModal();
@@ -1430,7 +1477,7 @@ async function confirmVoid() {
   } catch (err) {
     manualEl("void-error").textContent = "Connection problem. The scan was not voided. Please try again.";
   } finally {
-    manualBusy = false; btn.disabled = false; btn.textContent = "Void scan";
+    manualBusy = false; btn.disabled = false; btn.textContent = "Void Scan";
     resetManualLockTimer();
   }
 }
@@ -1490,6 +1537,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // The clock, then the numbers, the title and the look (now, then every 30 seconds)
   updateClockAndDate();
   setInterval(updateClockAndDate, 1000);
+  setInterval(() => { coaClockOff_(); coaClockPaint_(); }, 2000);               // a clock that was changed, and how many scans wait
+  if (coaEl("void-why")) coaEl("void-why").onchange = function () { const o = this.value === "other", t = coaEl("void-reason"); t.hidden = !o; if (o) t.focus(); coaEl("void-error").textContent = ""; };
   coaFullscreenButton_();
   coaKeepAwake_();
   coaRecentLoad_();

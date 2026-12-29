@@ -78,6 +78,9 @@
 <!-- Test mode (turned on from Customize Scanner): scans are checked but not recorded -->
 <div id="coa-test" class="coa-test" role="status" hidden>TEST MODE &mdash; scans are checked but <b>not recorded</b>. Turn it off in the console before the participants arrive.</div>
 
+<!-- The clock of this device is more than 2 minutes off (the words are made in js/script.js) -->
+<div id="coa-clock" class="coa-test coa-clock" role="status" hidden></div>
+
 <!-- Breaks mode (Out / Back at the gate) on this device, and who is out now -->
 <div id="coa-gatebar" class="coa-test coa-gatebar" role="status" hidden>BREAKS MODE &mdash; a scan records going <b>OUT</b>; the next scan of the same person records coming <b>BACK</b>. Press <b>Breaks: ON</b> to go back to the usual scanning.</div>
 <div id="coa-out" class="coa-out" hidden></div>
@@ -317,7 +320,15 @@
       <p class="text-muted small mb-2">Void this scan? It stays in the log (struck through) but no longer counts.</p>
       <div id="void-confirm-name" class="manual-confirm-name"></div>
       <div id="void-confirm-meta" class="manual-result-meta"></div>
-      <input type="text" id="void-reason" class="form-control mt-3" placeholder="Reason (optional), e.g. scanned the wrong QR code" maxlength="200" autocomplete="off">
+      <label for="void-why" class="form-label mt-3 mb-1">Reason</label>
+      <select id="void-why" class="form-select">
+        <option value="">Choose</option>
+        <option>Scanned by mistake</option>
+        <option>Wrong person</option>
+        <option>Test scan</option>
+        <option value="other">Other</option>
+      </select>
+      <input type="text" id="void-reason" class="form-control mt-2" hidden placeholder="Type the reason" aria-label="The reason" maxlength="200" autocomplete="off">
       <div id="void-error" class="manual-error" role="alert"></div>
       <div class="d-flex gap-2 mt-3">
         <button type="button" id="void-back" class="btn btn-outline-secondary flex-fill">Back</button>
