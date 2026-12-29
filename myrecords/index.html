@@ -63,6 +63,7 @@
   dialog::backdrop { background:rgba(15,23,42,.5); } dialog h2 { margin:0 0 4px; font-size:19px; } dialog .m { color:var(--muted); font-size:13.5px; line-height:1.5; margin-bottom:14px; overflow-wrap:anywhere; }
   select, textarea { width:100%; font:inherit; font-size:16px; padding:12px 14px; border:1.5px solid #cbd5e1; border-radius:10px; background:#fff; color:inherit; } textarea { resize:vertical; min-height:110px; }
   select:focus, textarea:focus { outline:none; border-color:var(--teal); box-shadow:0 0 0 3px rgba(15,118,110,.15); }
+  dialog .two input { margin-bottom:12px; } dialog .two[hidden] { display:none; }
   dialog .now { min-height:3em; margin:6px 0 12px; font-size:13.5px; line-height:1.5; color:var(--muted); overflow-wrap:anywhere; } dialog .msg { min-height:1.5em; } dialog .foot { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
   @media print { header, footer, .noprint { display:none !important; } main { margin:0; max-width:none; } .card, .tr { box-shadow:none; break-inside:avoid; } body { background:#fff; } }
   @media (max-width: 680px) { .about { grid-template-columns:1fr; gap:8px; } .about .it { display:flex; gap:12px; align-items:flex-start; padding:12px 14px; } .about .ic { flex:none; margin:0; } }
@@ -105,17 +106,25 @@
     <dialog id="rpd" aria-labelledby="rph">
       <h2 id="rph">Report a Mistake</h2>
       <div class="m" id="rpt"></div>
-      <label for="rpk">What Is Wrong?</label>
-      <select id="rpk"></select>
-      <div class="now" id="rpn"></div>
-      <label for="rpm">What Should It Be?</label>
+      <div id="rpa">
+        <label for="rpk">What Is Wrong?</label>
+        <select id="rpk"></select>
+        <div class="now" id="rpn"></div>
+      </div>
+      <div id="rpb" class="two" hidden>
+        <label for="rptt">Title of the Training</label>
+        <input id="rptt" maxlength="300" autocomplete="off">
+        <label for="rpdt">Dates of the Training</label>
+        <input id="rpdt" maxlength="100" autocomplete="off" placeholder="March 3-5, 2025">
+      </div>
+      <label for="rpm" id="rpml">What Should It Be?</label>
       <textarea id="rpm" maxlength="1000"></textarea>
-      <div class="hint" style="margin-top:8px">The coordinators of this training read this. Do not write passwords, or ID and account numbers. The answer is shown on this page, and an email tells you when it is there.</div>
+      <div class="hint" style="margin-top:8px"><span id="rpw"></span> Do not write passwords, or ID and account numbers. The answer is shown on this page, and an email tells you when it is there.</div>
       <div class="msg" id="rpe" role="status"></div>
       <div class="foot"><button class="btn line" id="rpx" type="button">Cancel</button><button class="btn" id="rps" type="button">Send the Report</button></div>
     </dialog>
   </main>
-  <footer><span id="foot-office"></span>Your records come from the trainings&rsquo; attendance, sent by the training coordinators. Something wrong? Press Report a Mistake under that training. Something missing? Please write to the training office.</footer>
+  <footer><span id="foot-office"></span>Your records come from the trainings&rsquo; attendance, sent by the training coordinators. Something wrong? Press Report a Mistake under that training. Something missing? Press Report a Missing Training.</footer>
 <script>
   // This unit's values, from the site's /config.js (Phase 1, DECISIONS D14). Nothing unit-specific is in this file.
   var SITE = window.COA_SITE || {};
@@ -200,29 +209,34 @@
   }
   var RP = null, RPD = $("rpd");
   function repNow() {
-    var k = $("rpk").value, t = RP.t, v = k === "name" ? (t.now || {}).name : k === "position" ? (t.now || {}).position : k === "days" ? t.days + " of " + t.of + " days, " + t.status :
+    if (!RP.t.ref) return; var k = $("rpk").value, t = RP.t, v = k === "name" ? (t.now || {}).name : k === "position" ? (t.now || {}).position : k === "days" ? t.days + " of " + t.of + " days, " + t.status :
       k === "cert" ? (t.cert || t.certAtt ? "with an e-copy" : "no e-copy") : k === "training" ? [t.title, t.dates, t.venue, t.mode].filter(Boolean).join(", ") : "";
     $("rpn").textContent = v ? "The record shows now: " + v : "";
   }
   function repOpen(t, r) {
-    if (!RP || RP.t.ref !== t.ref) { $("rpm").value = ""; RP = { t: t, idem: "" }; } else RP.t = t;
-    $("rpt").textContent = t.title + (t.dates ? " (" + t.dates + ")" : "");
+    var lost = !t.ref; $("rpa").hidden = lost; $("rpb").hidden = !lost; $("rph").textContent = lost ? "Report a Missing Training" : "Report a Mistake"; $("rpml").textContent = lost ? "Anything Else? (Optional)" : "What Should It Be?";
+    $("rpm").placeholder = lost ? "The venue, or the name and email you gave there" : ""; $("rpw").textContent = lost ? "The System Admins of the training office read this." : "The coordinators of this training, and the System Admins of the training office, read this.";
+    if (!RP || RP.t.ref !== t.ref) { repWipe(); RP = { t: t, idem: "" }; } else RP.t = t;
+    $("rpt").textContent = lost ? "For a training you attended that is not in your list. Records are usually sent within a week after the training." : t.title + (t.dates ? " (" + t.dates + ")" : "");
     var was = RP.kind || ""; $("rpk").innerHTML = '<option value="">Choose</option>' + (r.kinds || []).map(function (x) { return '<option value="' + esc(x.k) + '">' + esc(x.t) + '</option>'; }).join(""); $("rpk").value = was;
     msg("rpe", ""); repNow(); RPD.showModal();
   }
-  function repClose() { if ($("rps").disabled) return; if ($("rpm").value.trim() && !confirm("Close without sending? What you typed will be lost.")) return; RP = null; $("rpm").value = ""; RPD.close(); }
+  function repWipe() { ["rpm", "rptt", "rpdt"].forEach(function (i) { $(i).value = ""; }); }
+  function repClose() { if ($("rps").disabled) return; if (["rpm", "rptt", "rpdt"].some(function (i) { return $(i).value.trim(); }) && !confirm("Close without sending? What you typed will be lost.")) return; RP = null; repWipe(); RPD.close(); }
   $("rpx").onclick = repClose; RPD.addEventListener("cancel", function (e) { e.preventDefault(); repClose(); });
+  ["rpm", "rptt", "rpdt"].forEach(function (i) { $(i).addEventListener("input", function () { if (!$("rps").disabled) msg("rpe", ""); }); });
   $("rpk").onchange = function () { RP.kind = this.value; msg("rpe", ""); repNow(); };
   $("rps").onclick = function () {
-    var b = this, k = $("rpk").value, m = $("rpm").value.trim();
-    if (!k) { msg("rpe", "Choose what is wrong.", true); $("rpk").focus(); return; } if (!m) { msg("rpe", "Type what it should be.", true); $("rpm").focus(); return; }
-    var same = k + "|" + m; if (RP.same !== same) { RP.same = same; RP.idem = Date.now().toString(36) + Math.random().toString(36).slice(2, 12); }      // pressed again after a lost connection: the same report
+    var b = this, lost = !RP.t.ref, k = lost ? "missing" : $("rpk").value, m = $("rpm").value.trim(), tt = lost ? $("rptt").value.trim() : "", dt = lost ? $("rpdt").value.trim() : "";
+    if (lost && !tt) { msg("rpe", "Type the title of the training.", true); $("rptt").focus(); return; } if (lost && !dt) { msg("rpe", "Type the dates of the training.", true); $("rpdt").focus(); return; }
+    if (!k) { msg("rpe", "Choose what is wrong.", true); $("rpk").focus(); return; } if (!lost && !m) { msg("rpe", "Type what it should be.", true); $("rpm").focus(); return; }
+    var same = [k, tt, dt, m].join("|"); if (RP.same !== same) { RP.same = same; RP.idem = Date.now().toString(36) + Math.random().toString(36).slice(2, 12); }      // pressed again after a lost connection: the same report
     busy(b, true, "Sending..."); msg("rpe", "");
-    ask({ action: "portalReport", token: TOKEN, ref: RP.t.ref, kind: k, message: m, idem: RP.idem }).then(function (r) {
+    ask({ action: "portalReport", token: TOKEN, ref: RP.t.ref, kind: k, title: tt, dates: dt, message: m, idem: RP.idem }).then(function (r) {
       busy(b, false);
       if (!r.ok) { msg("rpe", r.message, true); return; }
       if (r.sample) { msg("rpe", r.message); return; }
-      RP = null; $("rpm").value = ""; RPD.close(); load();
+      RP = null; repWipe(); RPD.close(); load();
     }).catch(function () { busy(b, false); msg("rpe", "No connection. What you typed is still here. Please try again.", true); });
   };
   function paint(r) {
@@ -232,6 +246,7 @@
       '<div class="noprint"><button class="btn line sm" onclick="window.print()">Print or Save as PDF</button> <button class="btn line sm" id="out">Sign Out</button></div></div>' +
       '<div class="tiles"><div class="tile"><div class="n">' + (T.trainings || 0) + '</div><div class="l">Trainings</div></div><div class="tile"><div class="n">' + (T.completed || 0) + '</div><div class="l">Completed</div></div><div class="tile"><div class="n">' + (T.days || 0) + '</div><div class="l">Days attended</div></div></div></div>';
     if (!list.length) h += '<div class="card" style="margin-top:14px"><div class="empty">No training is recorded under this email yet.<br>Records appear once the training&rsquo;s coordinator sends them, usually within a week after the training.</div></div>';
+    if (r.canMissing) h += '<div class="noprint" style="margin:14px 4px 0;font-size:13.5px">Is a training not here? <button class="link" id="lost">Report a Missing Training</button></div>';
     Object.keys(years).sort().reverse().forEach(function (y) {
       h += '<div class="yr">' + esc(y) + '</div>';
       years[y].forEach(function (t) {
@@ -243,9 +258,9 @@
           '<div class="cert">' + certLine(t, ok) + '</div>' + matLine(t) + repPart(t, r) + '</div>';
       });
     });
-    if ((r.otherReports || []).length) h += '<div class="yr">Your Other Reports</div><div class="tr"><div class="m" style="margin-bottom:8px">About trainings that are no longer in your records.</div>' + repLines(r.otherReports) + '</div>';
+    if ((r.otherReports || []).length) h += '<div class="yr noprint">Your Other Reports</div><div class="tr noprint"><div class="m" style="margin-bottom:8px">About trainings that are missing, or no longer in your records.</div>' + repLines(r.otherReports) + '</div>';
     $("recs").innerHTML = h;
-    $("out").onclick = signOut;
+    $("out").onclick = signOut; if ($("lost")) $("lost").onclick = function () { repOpen({ ref: "" }, r); };
     document.querySelectorAll("[data-rep]").forEach(function (b) { b.onclick = function () { var ref = b.getAttribute("data-rep"); repOpen(list.filter(function (t) { return t.ref === ref; })[0], r); }; });
   }
   // a test link from the master database's menu (Open My Training Records as a Participant): #t=<one-hour sign-in>
