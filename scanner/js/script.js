@@ -1,4 +1,4 @@
-// 1. The engine's link comes with the training's own scanner link (?scriptUrl=...&tid=...&k=...). There is no built-in link or key in this file.
+// 1. The engine's link comes with the training's own scanner link (?scriptUrl=...&tid=...#k=...). There is no built-in link or key in this file.
 const urlParams = new URLSearchParams(window.location.search);
 const SCRIPT_URL = urlParams.get('scriptUrl') || "";
 
@@ -10,7 +10,16 @@ const DEPLOYMENT_ID = (SCRIPT_URL.split("/s/")[1] || SCRIPT_URL).split("/")[0];
 // The link carries the training's ID (tid) and its scanner key (k). Both go with every request, and everything this device keeps
 // (queue, held scans, saved list, last title) is kept per training.
 const COA_TID = String(urlParams.get("tid") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60);
-const COA_K = COA_TID ? String(urlParams.get("k") || "").replace(/[^a-f0-9]/g, "").slice(0, 64) : "";
+// The key stands after # (S144): a browser never sends that part to the website that holds this page. A link given earlier has it after ?: it is read too, then moved in the
+// address bar, so a refresh does not send it again.
+function coaHashKey_() { return String(new URLSearchParams(location.hash.slice(1)).get("k") || "").replace(/[^a-f0-9]/g, "").slice(0, 64); }
+const COA_K = COA_TID ? coaHashKey_() || String(urlParams.get("k") || "").replace(/[^a-f0-9]/g, "").slice(0, 64) : "";
+function coaKeyHome_() { const q = location.search.slice(1).split("&").filter(x => !/^k=/.test(x)).join("&"); history.replaceState(history.state, "", location.pathname + (q ? "?" + q : "") + "#k=" + COA_K); }
+if (COA_TID) {
+  try { if (COA_K && urlParams.has("k")) coaKeyHome_(); } catch (e) { /* the page works with the link as it is */ }
+  // another key put in the same tab: a browser does not open the page again for it by itself. Without a key there, the one in use is put back
+  window.addEventListener("hashchange", () => { const k = coaHashKey_(); if (k && k !== COA_K) location.reload(); else if (!k && COA_K) coaKeyHome_(); });
+}
 const COA_AUTH = COA_TID ? { tid: COA_TID, k: COA_K } : {};
 const COA_Q = COA_TID ? "&tid=" + encodeURIComponent(COA_TID) + "&k=" + encodeURIComponent(COA_K) : "";
 const COA_SCOPE = DEPLOYMENT_ID + (COA_TID ? "_" + COA_TID : "");

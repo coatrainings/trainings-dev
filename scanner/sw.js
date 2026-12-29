@@ -11,7 +11,7 @@
 // All sites of one GitHub account share the browser's storage, so a copy published elsewhere (DEV) names its saved files after its own folder
 // and never deletes those of the published scanner.
 const COA_HOME = new URL("./", self.location).pathname, COA_MINE = COA_HOME === "/attendance-scanner/" ? "coa-scanner-" : "coa-scanner@" + COA_HOME + ":";
-const COA_CACHE = COA_MINE + "v11";
+const COA_CACHE = COA_MINE + "v12";
 
 // saved when the scanner is first opened with internet
 const COA_CORE = [
@@ -49,10 +49,11 @@ self.addEventListener("activate", event => {
   );
 });
 
+// A page of this site is kept by its address alone: what stands after ? or # (the training, its key) is not saved with it (S144)
 function coaPut_(req, res) {
   if (!res || (res.status !== 200 && res.type !== "opaque")) return res;
-  const copy = res.clone();
-  caches.open(COA_CACHE).then(c => c.put(req, copy)).catch(() => {});
+  const copy = res.clone(), u = new URL(req.url), key = u.origin === self.location.origin ? u.origin + u.pathname : req;
+  caches.open(COA_CACHE).then(c => c.put(key, copy)).catch(() => {});
   return res;
 }
 
